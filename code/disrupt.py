@@ -19,7 +19,8 @@ TYPES = [('LATE', 0.30, (15, 60)), ('DELAY', 0.20, (80, 180)),
          ('UNV', 0.30, (30, 120)), ('ABS', 0.20, None)]
 
 
-def make_scenario(inst, duties, k, seed):
+def make_scenario(inst, duties, k, seed, force_type=None):
+    """force_type: if given, every event is of this type (single-type design)."""
     rng = np.random.default_rng(seed)
     st = min(l['start'] for l in inst['legs']); en = max(l['end'] for l in inst['legs'])
     t0 = int(st + rng.uniform(0.20, 0.60) * (en - st))
@@ -35,6 +36,8 @@ def make_scenario(inst, duties, k, seed):
             continue
         di = int(rng.choice(cand))
         ty = names[rng.choice(len(names), p=p)]
+        if force_type is not None:
+            ty = force_type
         rngl = dict((a, c) for a, _, c in TYPES)[ty]
         dur = 10_000 if rngl is None else int(rng.integers(rngl[0], rngl[1] + 1))
         uncovered = [l for l in duties[di] if l['start'] < t + dur + READY and l['end'] > t]

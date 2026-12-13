@@ -129,3 +129,51 @@ def consolidate(inst, duties, passes=3):
         if not changed:
             break
     return duties
+
+
+def bundle_status(inst, legs, last_start, earliest_on=None, any_insert=False):
+    """Feasibility of a merged duty (legs ordered by start) built by adding recoverable trips in
+    order of start time, the last of which starts at last_start. Returns (feasible, dead).
+
+    dead=True means that no extension of the bundle by trips that start at or after last_start
+    can make the duty feasible, so the search may prune:
+      R3 total driving and R4 continuous driving only grow when trips are added (an inserted trip
+      adds driving and can only shorten gaps, never create a break);
+      sign-on is fixed by the first trip of the duty, which later trips cannot change;
+      the spread is at least (latest end + sign-off) - sign-on, which later trips cannot lower;
+      a changeover violation between consecutive trips x -> y is permanent if y starts no later
+      than last_start (no later trip can be placed between them) or if the trips overlap.
+    A changeover violation after last_start, or a spread violation caused only by the travel time
+    from the last trip to the depot, can be repaired by a later trip (for example a trip of the
+    same vehicle block that carries the driver to the next relief point), so it is not pruned."""
+    if not legs:
+        return True, False
+    feas = True
+    drive = 0; cont = 0
+    for i, lg in enumerate(legs):
+        if i:
+            p = legs[i - 1]
+            gap = lg['start'] - p['end']
+            if gap < link_time(inst, p, lg):
+                feas = False
+                if gap < 0 or lg['start'] <= last_start:
+                    return False, True
+            if gap >= BREAK_MIN:
+                cont = 0
+        dur = lg['end'] - lg['start']
+        drive += dur; cont += dur
+        if cont > MAX_CONT or drive > MAX_DRIVE:
+            return False, True
+    on, off = duty_times(inst, legs)
+    # With any_insert=True (candidate filter) trips may also be added before the first trip. An
+    # earlier first trip can move sign-on LATER (a bus that leaves the depot is faster than travel
+    # to a distant relief point), so the sign-on and spread conditions are not used there.
+    if earliest_on is not None and on < earliest_on:
+        if any_insert:
+            return False, False
+        return False, True
+    if not any_insert and max(l['end'] for l in legs) + inst['sign_off'] - on > MAX_SPAN:
+        return False, True
+    if off - on > MAX_SPAN:
+        feas = False
+    return feas, False
