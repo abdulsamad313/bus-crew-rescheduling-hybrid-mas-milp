@@ -1,5 +1,9 @@
 # Price-coordinated driver agents for real-time bus driver rescheduling
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25169867.svg)](https://doi.org/10.5281/zenodo.25169867)
+
+Archived release v4.0: https://doi.org/10.5281/zenodo.25169867
+
 Code, instances and raw results for the paper *Price-coordinated driver agents for real-time bus driver
 rescheduling under simultaneous disruptions* by Abdul Samad Shibghatullah, Tillal Eldabi and Samer Muthana Sarsam
 (submitted to *Public Transport*). This is version 4 of the code (revision 4, December 2026).
